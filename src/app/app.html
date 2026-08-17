@@ -1,0 +1,123 @@
+<div class="app-shell">
+  <aside class="sidebar" aria-label="Navegação principal">
+    <a class="brand" href="#main-content" aria-label="Nexo Estoque — ir ao conteúdo">
+      <span class="brand-mark"><app-icon name="package" [size]="20" [strokeWidth]="2.1" /></span>
+      <span class="brand-name">nexo<span>/estoque</span></span>
+    </a>
+    <nav class="primary-nav">
+      <p class="nav-eyebrow">Operação</p>
+      <a class="nav-item active" href="#main-content" aria-current="page"><app-icon name="dashboard" [size]="18" /><span>Visão geral</span></a>
+      <button class="nav-item" type="button" disabled title="Disponível em breve"><app-icon name="boxes" [size]="18" /><span>Produtos</span><span class="nav-soon">em breve</span></button>
+      <button class="nav-item" type="button" disabled title="Disponível em breve"><app-icon name="arrow-left-right" [size]="18" /><span>Movimentações</span></button>
+      <button class="nav-item" type="button" disabled title="Disponível em breve"><app-icon name="truck" [size]="18" /><span>Fornecedores</span></button>
+    </nav>
+    <div class="sidebar-bottom">
+      <button class="nav-item" type="button" disabled title="Disponível em breve"><app-icon name="settings" [size]="18" /><span>Configurações</span></button>
+      <button class="nav-item" type="button" disabled title="Disponível em breve"><app-icon name="help" [size]="18" /><span>Ajuda</span></button>
+      <div class="operator-card"><span class="avatar" aria-hidden="true">CM</span><span><strong>Carla Mendes</strong><small>Operadora de estoque</small></span><app-icon name="more" [size]="17" /></div>
+    </div>
+  </aside>
+
+  <main id="main-content" class="main-content">
+    <header class="page-header">
+      <div><p class="breadcrumb">Operação <span>/</span> Visão geral</p><h1>Controle de estoque</h1><p class="page-subtitle">Acompanhe a saúde do inventário e mantenha os cadastros em dia.</p></div>
+      <button class="primary-button" type="button" (click)="openCreate()"><app-icon name="plus" [size]="17" [strokeWidth]="2.2" />Novo produto</button>
+    </header>
+
+    <section class="stock-snapshot" aria-labelledby="snapshot-title">
+      <div class="snapshot-heading">
+        <div><span class="section-kicker">Pulso do inventário</span><h2 id="snapshot-title">Estoque sob controle</h2></div>
+        <span class="sync-state"><i></i> Atualizado agora</span>
+      </div>
+      <div class="health-rail" role="img" [attr.aria-label]="statusCounts().in_stock + ' produtos em estoque, ' + statusCounts().low_stock + ' com estoque baixo e ' + statusCounts().out_of_stock + ' esgotados'">
+        <span class="healthy" [style.width.%]="statusPercent('in_stock')"></span><span class="low" [style.width.%]="statusPercent('low_stock')"></span><span class="empty" [style.width.%]="statusPercent('out_of_stock')"></span>
+      </div>
+      <div class="rail-legend" aria-hidden="true"><span><i class="healthy"></i>{{ statusCounts().in_stock }} saudáveis</span><span><i class="low"></i>{{ statusCounts().low_stock }} baixos</span><span><i class="empty"></i>{{ statusCounts().out_of_stock }} esgotados</span></div>
+      <div class="metric-strip">
+        <article><span class="metric-icon"><app-icon name="package" [size]="17" /></span><div><small>Produtos cadastrados</small><strong>{{ summary().products }}</strong><span>SKUs ativos</span></div></article>
+        <article><span class="metric-icon"><app-icon name="layers" [size]="17" /></span><div><small>Unidades disponíveis</small><strong>{{ summary().units }}</strong><span>no inventário atual</span></div></article>
+        <article><span class="metric-icon"><app-icon name="dollar" [size]="17" /></span><div><small>Valor em estoque</small><strong>{{ formatCurrency(summary().value) }}</strong><span>preço × quantidade</span></div></article>
+        <article class="metric-critical"><span class="metric-icon"><app-icon name="alert" [size]="17" /></span><div><small>Pedem atenção</small><strong>{{ summary().critical }}</strong><span>baixos ou esgotados</span></div></article>
+      </div>
+    </section>
+
+    <section class="chart-grid" aria-label="Visão gráfica do estoque">
+      <article class="panel category-chart">
+        <div class="panel-heading"><div><span class="section-kicker">Distribuição física</span><h2>Unidades por categoria</h2></div><span class="panel-note">{{ summary().units }} unidades</span></div>
+        <div class="bar-chart">
+          @for (item of categoryStats(); track item.label) {
+            <div class="bar-row"><span class="bar-label">{{ item.label }}</span><div class="bar-track"><span [style.width.%]="item.percent"></span></div><strong>{{ item.quantity }}</strong></div>
+          }
+        </div>
+      </article>
+      <article class="panel status-chart">
+        <div class="panel-heading"><div><span class="section-kicker">Saúde dos SKUs</span><h2>Status do estoque</h2></div></div>
+        <div class="donut-layout">
+          <div class="donut" [style.background]="donutBackground()" role="img" [attr.aria-label]="summary().critical + ' produtos pedem atenção'"><div><strong>{{ summary().products }}</strong><span>produtos</span></div></div>
+          <div class="status-legend"><div><span><i class="healthy"></i>Em estoque</span><strong>{{ statusCounts().in_stock }}</strong></div><div><span><i class="low"></i>Estoque baixo</span><strong>{{ statusCounts().low_stock }}</strong></div><div><span><i class="empty"></i>Esgotado</span><strong>{{ statusCounts().out_of_stock }}</strong></div></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel inventory-panel" aria-labelledby="inventory-title">
+      <div class="inventory-heading"><div><span class="section-kicker">Catálogo operacional</span><h2 id="inventory-title">Produtos em estoque</h2></div><span class="result-count">{{ filteredProducts().length }} de {{ products().length }} produtos</span></div>
+      <div class="filter-bar" role="search">
+        <label class="search-control"><span class="sr-only">Buscar por nome ou SKU</span><app-icon name="search" [size]="17" /><input type="search" placeholder="Buscar por nome ou SKU…" [value]="search()" (input)="updateSearch($event)" />@if (search()) { <button type="button" aria-label="Limpar busca" (click)="search.set(''); currentPage.set(1)"><app-icon name="x" [size]="15" /></button> }</label>
+        <app-select ariaLabel="Filtrar por categoria" [options]="categoryOptions" [value]="categoryFilter()" (valueChange)="setCategory($event)" />
+        <app-select ariaLabel="Filtrar por status" [options]="statusOptions" [value]="statusFilter()" (valueChange)="setStatus($event)" />
+        @if (hasActiveFilters()) { <button class="text-button" type="button" (click)="clearFilters()"><app-icon name="x" [size]="15" /> Limpar filtros</button> } @else { <span class="filter-hint"><app-icon name="filters" [size]="15" /> Refine a listagem</span> }
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Produto</th><th>Categoria</th><th>Preço unitário</th><th>Quantidade</th><th>Status</th><th><span class="sr-only">Ações</span></th></tr></thead>
+          <tbody>
+            @for (product of pagedProducts(); track product.id) {
+              <tr>
+                <td><div class="product-cell"><span class="product-glyph"><app-icon name="package" [size]="17" /></span><span><strong>{{ product.name }}</strong><small>{{ product.sku }}</small></span></div></td>
+                <td><span class="category-label">{{ product.category }}</span></td><td class="numeric">{{ formatCurrency(product.price) }}</td><td class="numeric quantity">{{ product.quantity }}</td>
+                <td><span [class]="'status-badge ' + product.status"><i></i>{{ statusLabel(product.status) }}</span></td>
+                <td><div class="row-actions"><button type="button" [attr.aria-label]="'Editar ' + product.name" title="Editar" (click)="openEdit(product)"><app-icon name="pencil" [size]="16" /></button><button class="danger" type="button" [attr.aria-label]="'Excluir ' + product.name" title="Excluir" (click)="requestDelete(product)"><app-icon name="trash" [size]="16" /></button></div></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6"><div class="empty-state"><span><app-icon name="package-open" [size]="24" /></span><strong>Nenhum produto encontrado</strong><p>Ajuste os filtros ou cadastre um novo item para continuar.</p>@if (hasActiveFilters()) { <button class="secondary-button" type="button" (click)="clearFilters()">Limpar filtros</button> }</div></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <footer class="pagination">
+        <app-select ariaLabel="Itens por página" [options]="pageSizeOptions" [value]="pageSize().toString()" (valueChange)="setPageSize($event)" />
+        <span>Exibindo <strong>{{ visibleStart() }}–{{ visibleEnd() }}</strong> de <strong>{{ filteredProducts().length }}</strong></span>
+        <div class="page-controls"><button type="button" aria-label="Página anterior" [disabled]="currentPage() === 1" (click)="previousPage()"><app-icon name="chevron-left" [size]="17" /></button><span>Página <strong>{{ currentPage() }}</strong> de {{ pageCount() }}</span><button type="button" aria-label="Próxima página" [disabled]="currentPage() === pageCount()" (click)="nextPage()"><app-icon name="chevron-right" [size]="17" /></button></div>
+      </footer>
+    </section>
+  </main>
+</div>
+
+@if (drawerOpen()) {
+  <div class="overlay drawer-overlay" (mousedown)="closeDrawer()">
+    <aside class="product-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" (mousedown)="$event.stopPropagation()">
+      <header><div><span class="section-kicker">Cadastro de produto</span><h2 id="drawer-title">{{ editingId() ? 'Editar produto' : 'Novo produto' }}</h2><p>{{ editingId() ? 'Atualize as informações do item selecionado.' : 'Inclua um novo SKU no inventário.' }}</p></div><button class="icon-button" type="button" aria-label="Fechar cadastro" (click)="closeDrawer()"><app-icon name="x" [size]="19" /></button></header>
+      <form [formGroup]="productForm" (ngSubmit)="saveProduct()" novalidate>
+        <div class="form-content">
+          <div class="field full"><label for="product-name">Nome do produto</label><input #nameInput id="product-name" type="text" formControlName="name" placeholder="Ex.: Caixa organizadora 30 L" [attr.aria-invalid]="productForm.controls.name.invalid && productForm.controls.name.touched" />@if (productForm.controls.name.touched && productForm.controls.name.invalid) { <small>Informe um nome com até 80 caracteres.</small> }</div>
+          <div class="field full"><label for="product-sku">SKU</label><input id="product-sku" class="mono" type="text" formControlName="sku" placeholder="EX.: ARM-030" (input)="normalizeSkuInput($event)" [attr.aria-invalid]="skuDuplicate() || (productForm.controls.sku.invalid && productForm.controls.sku.touched)" />@if (skuDuplicate()) { <small>Este SKU já está em uso.</small> } @else if (productForm.controls.sku.touched && productForm.controls.sku.invalid) { <small>Informe um SKU com até 24 caracteres.</small> }</div>
+          <div class="field full"><label>Categoria</label><app-select ariaLabel="Categoria do produto" placeholder="Selecione uma categoria" [options]="formCategoryOptions" [value]="productForm.controls.category.value" (valueChange)="setFormCategory($event)" />@if (productForm.controls.category.touched && productForm.controls.category.invalid) { <small>Selecione uma categoria.</small> }</div>
+          <div class="field"><label for="product-price">Preço unitário</label><div class="prefix-input"><span>R$</span><input id="product-price" type="number" min="0" step="0.01" formControlName="price" [attr.aria-invalid]="productForm.controls.price.invalid && productForm.controls.price.touched" /></div>@if (productForm.controls.price.touched && productForm.controls.price.invalid) { <small>Use um preço igual ou maior que zero.</small> }</div>
+          <div class="field"><label for="product-quantity">Quantidade</label><input id="product-quantity" class="mono" type="number" min="0" step="1" formControlName="quantity" [attr.aria-invalid]="productForm.controls.quantity.invalid && productForm.controls.quantity.touched" />@if (productForm.controls.quantity.touched && productForm.controls.quantity.invalid) { <small>Use uma quantidade inteira não negativa.</small> }</div>
+          <div class="field full"><label>Status do estoque</label><app-select ariaLabel="Status do estoque" [options]="formStatusOptions" [value]="productForm.controls.status.value" (valueChange)="setFormStatus($event)" /></div>
+        </div>
+        <footer><button class="secondary-button" type="button" (click)="closeDrawer()">Cancelar</button><button class="primary-button" type="submit">{{ editingId() ? 'Salvar alterações' : 'Cadastrar produto' }}</button></footer>
+      </form>
+    </aside>
+  </div>
+}
+
+@if (pendingDelete(); as product) {
+  <div class="overlay confirm-overlay" (mousedown)="cancelDelete()">
+    <section class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-description" (mousedown)="$event.stopPropagation()">
+      <span class="confirm-icon"><app-icon name="trash" [size]="20" /></span><h2 id="confirm-title">Excluir produto?</h2><p id="confirm-description"><strong>{{ product.name }}</strong> será removido do inventário. Esta ação não pode ser desfeita nesta sessão.</p><div><button class="secondary-button" type="button" (click)="cancelDelete()">Cancelar</button><button class="danger-button" type="button" (click)="confirmDelete()">Excluir produto</button></div>
+    </section>
+  </div>
+}
+
+@if (toast()) { <div class="toast" role="status"><span><app-icon name="check" [size]="16" /></span>{{ toast() }}</div> }
